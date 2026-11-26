@@ -29,6 +29,10 @@
 #define WIFI_WARN_MV 4300      // ESP adapter regulator needs ~4.2-4.3 V under load
 #define MAX_APS 5
 #define GEO_MAX_LEN (1 + 7 * MAX_APS)  // 36
+// Port 2 byte 0 when the Wi-Fi scan failed (payload is then this single byte, no MACs).
+// 00 = scan OK but no access points found; 01-05 = AP count.
+#define GEO_ESP_NO_RESULT 0xFE  // ESP said RDY but no PH/END (crash, brownout, garbled serial)
+#define GEO_ESP_NO_REPLY  0xFF  // ESP never said RDY (power, wiring or firmware)
 
 // ---- Defaults / limits ----
 #define DEFAULT_INTERVAL_MIN 5
@@ -128,6 +132,7 @@ static inline void packMeasurement(uint8_t out[MEASUREMENT_LEN], const Measureme
 }
 
 // Port 2: n, then n x (6 byte BSSID, rssi+128). Sent on EVERY power-up, also with n = 0 (-> single byte 00).
+// Scan failed -> single byte GEO_ESP_NO_RESULT / GEO_ESP_NO_REPLY instead (set in sendLocation()).
 // Returns number of bytes written.
 static inline size_t packGeolocation(uint8_t *out, const Ap *aps, uint8_t n) {
   if (n > MAX_APS) n = MAX_APS;
@@ -186,7 +191,6 @@ static inline void stateInit(NodeState &s) {
 #define DL_BLINK         0x02   // run the LED pattern
 #define DL_SLEEP_STARTED 0x04
 #define DL_WOKE          0x08
-#define DL_REBOOT        0x10   // v0.8: restart through the watchdog after this downlink
 
 // Parse one downlink payload (port 1). Out-of-range or malformed commands are ignored.
 // Returns a bitmask of DL_* effects.
@@ -224,8 +228,6 @@ static inline uint8_t applyDownlink(NodeState &s, const uint8_t *b, size_t len) 
     case 0x05:  // Wake
       if (len == 1 && s.sleeping) { s.sleeping = false; return DL_WOKE; }
       return 0;
-    case 0x06:  // Reboot (v0.8)
-      return len == 1 ? DL_REBOOT : 0;
     default:
       return 0;
   }
