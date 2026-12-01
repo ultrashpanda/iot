@@ -73,7 +73,7 @@ ready.then(()=>fitView(homeBounds(),{duration:0}));
 let selectedId=null;let onSelect=()=>{};
 export function onMarkerSelect(fn){onSelect=fn;}
 export function markerAvailability(device){return device.status==='online' && Number.isFinite(device.noise_avg);}
-export function isUsable(device,serverTime){if(!markerAvailability(device))return false; if(!device.last_updated)return false; const age=Date.parse(serverTime)-Date.parse(device.last_updated);return Number.isFinite(age)&&age>=-60000&&age<=15*60000;}
+export function isUsable(device,serverTime){if(!markerAvailability(device))return false; if(!Number.isFinite(device.latitude)||!Number.isFinite(device.longitude))return false; if(!device.last_updated)return false; const age=Date.parse(serverTime)-Date.parse(device.last_updated);return Number.isFinite(age)&&age>=-60000&&age<=15*60000;}
 export function category(d,threshold,fresh){if(!fresh)return 'unavailable';if(d.noise_clipped)return 'high';if(d.noise_avg>threshold+10)return 'high';if(d.noise_avg>threshold)return 'near';return 'low'}
 const COLORS={low:'#16a07f',near:'#f0a020',high:'#e2453c',unavailable:'#8f9a96'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -83,7 +83,7 @@ map.on('zoom',syncLabels);syncLabels();
 let lastNodes=null;
 export function renderMarkers(devices,threshold,serverTime){
  const features=[],ids=new Set();
- for(const d of devices){const lat=Number(d.latitude),lon=Number(d.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;
+ for(const d of devices){const lat=d.latitude===null?NaN:Number(d.latitude),lon=d.longitude===null?NaN:Number(d.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;
   const id=String(d.id),fresh=isUsable(d,serverTime),cat=category(d,threshold,fresh);ids.add(id);
   // Louder places get a bigger blob: ~70 m at 50 dB up to ~190 m at 100 dB.
   const r=fresh?Math.max(55,Math.min(160,60+(Number(d.noise_avg)-50)*2)):40;
