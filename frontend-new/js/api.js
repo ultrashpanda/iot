@@ -26,7 +26,6 @@ const num=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Nu
 function normalizeDevice(d){
   if(!d||d.id===undefined||d.id===null)return null;
   const latitude=num(d.latitude),longitude=num(d.longitude);
-  if(latitude===null||longitude===null)return null;
   return {...d,id:String(d.id),name:d.name||String(d.id),latitude,longitude,
     noise_avg:num(d.noise_avg),noise_peak:num(d.noise_peak),battery_voltage:num(d.battery_voltage),battery_estimate_pct:num(d.battery_estimate_pct),crowd_count:num(d.crowd_count),temperature:num(d.temperature),humidity:num(d.humidity),
     noise_clipped:d.noise_clipped===true,might_have_moved:d.might_have_moved===true,
