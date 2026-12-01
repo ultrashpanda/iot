@@ -3,8 +3,8 @@
  * In demo mode there are 0 physical devices; all displayed points are simulated.
  */
 export const CONFIG = Object.freeze({
-  DATA_MODE: 'demo', // 'demo' | 'api'
-  API_URL: '/api/devices',
+  DATA_MODE: 'api', // 'demo' | 'api'
+  API_URL: 'https://api.secret.today/devices',
   REFRESH_MS: 5000,
   STALE_AFTER_MS: 15 * 60 * 1000,
   DEFAULT_THRESHOLD_DB: 80,

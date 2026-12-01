@@ -1,0 +1,63 @@
+# USAGE:
+#   BUILD: `podman build --tag soundscape-backend:latest .`
+#   UPLOAD: `podman save --format docker-archive localhost/soundscape-backend:latest | zstd -T0 -10 | ssh yeti 'cat > /tmp/backend.tar.zst'`
+#   LOAD: `zstd -dc /tmp/backend.tar.zst | sudo docker load && rm /tmp/backend.tar.zst`
+
+####################
+# - [Build] Build Rust Binary w/cargo
+####################
+FROM docker.io/library/rust:1.100.1-slim-trixie AS builder
+WORKDIR /src
+COPY . .
+
+# [apt] Install packages needed at build-time.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends pkg-config libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+# [cargo] Build Rust binary w/cargo (incl. caching).
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+      --mount=type=cache,target=/usr/local/cargo/git \
+      --mount=type=cache,target=/src/target \
+      cargo build \
+          --locked \
+          --release \
+          --bin backend \
+      && install -D -m 0755 target/release/backend /out/backend \
+      && install -d -m 0750 /out/data
+
+####################
+# - [Image] Configure Image
+####################
+FROM gcr.io/distroless/cc-debian13:nonroot
+COPY --from=builder /out/backend /usr/local/bin/backend
+COPY --from=builder --chown=65532:65532 /out/data /data
+
+# [ENV] Required & Optional
+# - Required: URL, SQLITE_URI, MQTT_HOST, TTN_APP_ID, TTN_TENANT_ID,
+#     TTN_API_KEY_PATH, GOOGLE_API_KEY_PATH
+# - Optional: CORS_ALLOWED_ORIGINS, RUST_LOG, LOG_DIR
+
+# [ENV] w/Defaults (aligned to binary)
+ENV PORT="3192" \
+      SQLITE_MAX_CONNECTIONS="8" \
+      MQTT_PORT="8883" \
+      MQTT_ID="soundscape-backend"
+
+# [ENV] w/Defaults (not aligned to binary)
+ENV SQLITE_URI="sqlite:///data/backend.sqlite?mode=rwc" \
+      TTN_API_KEY_PATH="/run/secrets/ttn_api_key" \
+      GOOGLE_API_KEY_PATH="/run/secrets/google_api_key"
+
+# [Net] Configure port/protocol to expose
+EXPOSE 3192/tcp
+
+# [Health] Configure healthcheck.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD ["/usr/local/bin/backend", "healthcheck"]
+
+# [Process] Configure process.
+USER 65532:65532
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/backend"]
+CMD ["serve"]

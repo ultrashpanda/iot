@@ -1,0 +1,17 @@
+# USAGE:
+#   BUILD: `podman build --tag soundscape-frontend:latest .`
+#   UPLOAD: `podman save --format docker-archive localhost/soundscape-frontend:latest | zstd -T0 -10 | ssh yeti 'cat > /tmp/frontend.tar.zst'`
+#   LOAD: `zstd -dc /tmp/backend.tar.zst | sudo docker load && rm /tmp/frontend.tar.zst'
+
+FROM ghcr.io/static-web-server/static-web-server:2
+COPY ./index.html /site/
+COPY ./styles.css /site/
+COPY ./js /site/js
+
+ENV SERVER_PORT="8787"
+ENV SERVER_ROOT="/site"
+ENV SERVER_CORS_ALLOW_ORIGINS="https://secret.today"
+ENV SERVER_FALLBACK_PAGE="/site/index.html"
+
+ENTRYPOINT ["/static-web-server"]
+
