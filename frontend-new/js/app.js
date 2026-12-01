@@ -38,11 +38,11 @@ async function poll(){
 let outside=[];
 function updateOutside(){
  const [[s,w],[n,e]]=CONFIG.MAP_BOUNDS;
- outside=devices.filter(d=>{const la=Number(d.latitude),lo=Number(d.longitude);return Number.isFinite(la)&&Number.isFinite(lo)&&(la<s||la>n||lo<w||lo>e)});
- const chip=$('outsideChip');chip.hidden=!outside.length;chip.innerHTML=icon('warning')+` ${outside.length} node${outside.length>1?'s':''} outside the map`;
+ outside=devices.filter(d=>{const la=d.latitude,lo=d.longitude;return la===null||lo===null||la<s||la>n||lo<w||lo>e});
+ const chip=$('outsideChip');chip.hidden=!outside.length;chip.innerHTML=icon('warning')+` ${outside.length} node${outside.length>1?'s':''} not on the map`;
 }
 $('outsideChip').addEventListener('click',()=>{if(!outside.length)return;
- alert('These nodes are outside the festival map, so they are not shown:\n\n'+outside.map(d=>`• ${d.name||d.id}\n  id: ${d.id}\n  position: ${Number(d.latitude).toFixed(5)}, ${Number(d.longitude).toFixed(5)}`).join('\n\n')+'\n\nFor tests, add the id to TEST_POSITIONS in js/config.js to show the node on the festival map.')});
+ alert('These nodes are not shown (outside the map or no position sent):\n\n'+outside.map(d=>`• ${d.name||d.id}\n  id: ${d.id}\n  position: ${d.latitude===null||d.longitude===null?'none sent':Number(d.latitude).toFixed(5)+', '+Number(d.longitude).toFixed(5)}`).join('\n\n')+'\n\nFor tests, add the id to TEST_POSITIONS in js/config.js to show the node on the festival map.')});
 function openSheet(id){const d=deviceById(id);if(!d)return;selected=id;closeRoute();selectMarker(id,d);refreshVisuals();$('deviceSheet').classList.add('visible');$('deviceSheet').setAttribute('aria-hidden','false');$('bottomTools').classList.add('hidden');setExpanded(false);updateSheet()}
 function closeSheet(){selected=null;$('deviceSheet').classList.remove('visible','expanded');$('deviceSheet').setAttribute('aria-hidden','true');$('bottomTools').classList.remove('hidden');clearMarkerSelection();refreshVisuals()}
 function setExpanded(v){sheetExpanded=v;$('deviceSheet').classList.toggle('expanded',v);$('sheetDetails').hidden=!v;$('sheetExpandBtn').setAttribute('aria-expanded',String(v));$('sheetExpandBtn').innerHTML=v?'Fewer details '+icon('chevron-up'):'More details '+icon('chevron-down')}
@@ -57,7 +57,7 @@ function updateSheet(){const d=deviceById(selected);if(!d)return;const fresh=isU
  $('sheetBatteryPct').textContent=d.battery_estimate_pct!==null&&d.battery_estimate_pct!==undefined?num(d.battery_estimate_pct,0)+'%':'—';
  {const hasV=d.battery_voltage!==null&&d.battery_voltage!==undefined&&Number.isFinite(Number(d.battery_voltage));$('sheetBatteryV').textContent=hasV?num(d.battery_voltage,2)+' V':'Not measured';$('sheetBatteryV').classList.toggle('muted-value',!hasV)}
  const net=d.crowd_source==='networks';$('crowdLabel').textContent='Estimated crowd';$('sheetCrowd').textContent=num(fresh?d.crowd_count:null,0); // shown whatever crowd_source says
- const ws=[];if(d.test_position)ws.push(`Test position — this real node is actually at ${Number(d.real_latitude).toFixed(5)}, ${Number(d.real_longitude).toFixed(5)}`);if(d.might_have_moved)ws.push('Position may be out of date');if(d.noise_clipped&&fresh)ws.push('Microphone reached its measuring limit');if(!fresh)ws.push('Previous measurements must not be interpreted as a quiet area');$('sheetWarnings').replaceChildren(...ws.map(s=>{const el=document.createElement('p');el.innerHTML=icon('warning');const t=document.createElement('span');t.textContent=s;el.append(t);return el}));
+ const ws=[];if(d.test_position)ws.push(`Test position — ${d.real_latitude===null||d.real_longitude===null?'this real node sends no position':'this real node is actually at '+Number(d.real_latitude).toFixed(5)+', '+Number(d.real_longitude).toFixed(5)}`);if(d.might_have_moved)ws.push('Position may be out of date');if(d.noise_clipped&&fresh)ws.push('Microphone reached its measuring limit');if(!fresh)ws.push('Previous measurements must not be interpreted as a quiet area');$('sheetWarnings').replaceChildren(...ws.map(s=>{const el=document.createElement('p');el.innerHTML=icon('warning');const t=document.createElement('span');t.textContent=s;el.append(t);return el}));
  const age=d.last_updated?Math.max(0,Math.round((Date.parse(serverTime)-Date.parse(d.last_updated))/60000)):null;$('sheetUpdated').textContent=age===null?'Never reported':`Last reading: ${age<1?'just now':age+' min ago'}`;
  $('sheetSource').innerHTML=d.source==='simulated'?icon('dot-dashed')+' Simulated':icon('dot')+' Real device';$('sheetSource').classList.toggle('simulated',d.source==='simulated');$('navigateBtn').disabled=!fresh;$('navigateBtn').innerHTML=fresh?icon('navigate')+' Take me there':'Navigation unavailable';
 }
