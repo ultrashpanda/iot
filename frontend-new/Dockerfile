@@ -10,12 +10,12 @@ COPY ./js /site/js
 COPY ./data /site/data
 COPY ./vendor /site/vendor
 
-ENV SERVER_PORT="8787"
-ENV SERVER_ROOT="/site"
-ENV SERVER_CORS_ALLOW_ORIGINS="https://secret.today"
-ENV SERVER_FALLBACK_PAGE="/site/index.html"
-ENV SERVER_LOG_FORMAT="pretty"
-ENV SERVER_LOG_LEVEL="info"
+ENV SERVER_PORT="8787" \
+	SERVER_ROOT="/site" \
+	SERVER_CORS_ALLOW_ORIGINS="https://secret.today" \
+	SERVER_FALLBACK_PAGE="/site/index.html" \
+	SERVER_LOG_FORMAT="pretty" \
+	SERVER_LOG_LEVEL="info"
 
 ENTRYPOINT ["/static-web-server"]
 
