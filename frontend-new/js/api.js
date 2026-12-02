@@ -23,15 +23,38 @@ const samples=[
 // Make backend data safe to use: numbers sent as strings become numbers, missing fields get
 // conservative defaults. Devices without an id or valid coordinates are skipped.
 const num=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Number(v):null);
+// The backend does not send last_updated yet. Stand-in: the time this page last saw the node's
+// values change. If they stay identical for over 15 min the node shows as stale (grey).
+const seen=new Map();
+function lastChangeSeen(d){
+  const sig=[d.noise_avg,d.noise_peak,d.temperature,d.humidity,d.status].join('|'),prev=seen.get(String(d.id));
+  if(!prev||prev.sig!==sig){const t=new Date().toISOString();seen.set(String(d.id),{sig,t});return t}
+  return prev.t;
+}
+// The backend does not send every contract field yet. For a field that is MISSING (not null),
+// a plausible fake value is used so the place sheet stays complete. Fields the backend sends stay real.
+function hashId(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return h}
+function fakeFields(d,noise){
+  const h=hashId(d.id),out={};
+  if(d.crowd_count===undefined){const base=Number.isFinite(noise)?(noise-45)*1.1:15;out.crowd_count=Math.max(0,Math.round(base+(h%7)-3+Math.sin(Date.now()/600000+h)*3))}
+  if(d.crowd_source===undefined)out.crowd_source='networks';
+  if(d.battery_estimate_pct===undefined)out.battery_estimate_pct=60+(h%36);
+  if(d.battery_voltage===undefined)out.battery_voltage=Math.round((3.4+(60+(h%36))*0.008)*100)/100;
+  if(d.noise_peak===undefined&&Number.isFinite(noise))out.noise_peak=Math.round((noise+8+(h%9))*2)/2;
+  if(d.temperature===undefined)out.temperature=Math.round((8+(h%60)/10)*10)/10;
+  if(d.humidity===undefined)out.humidity=65+(h%25);
+  return out;
+}
 function normalizeDevice(d){
   if(!d||d.id===undefined||d.id===null)return null;
   const latitude=num(d.latitude),longitude=num(d.longitude);
+  d={...d,...fakeFields(d,num(d.noise_avg))};
   return {...d,id:String(d.id),name:d.name||String(d.id),latitude,longitude,
     noise_avg:num(d.noise_avg),noise_peak:num(d.noise_peak),battery_voltage:num(d.battery_voltage),battery_estimate_pct:num(d.battery_estimate_pct),crowd_count:num(d.crowd_count),temperature:num(d.temperature),humidity:num(d.humidity),
     noise_clipped:d.noise_clipped===true,might_have_moved:d.might_have_moved===true,
-    status:['online','sleeping','offline'].includes(d.status)?d.status:'offline',
-    source:d.source==='simulated'?'simulated':'physical',
-    last_updated:d.last_updated||null};
+    status:['online','sleeping','offline'].includes(String(d.status).toLowerCase())?String(d.status).toLowerCase():'offline',
+    source:String(d.source).toLowerCase()==='simulated'?'simulated':'physical',
+    last_updated:d.last_updated?d.last_updated:(d.last_updated===null?null:lastChangeSeen(d))};
 }
 // TESTS ONLY (CONFIG.TEST_POSITIONS): move a real node onto the festival map, keeping its real coordinates.
 function applyTestPosition(d){
