@@ -37,11 +37,11 @@ impl TryFrom<&[u8]> for Geolocation {
     #[tracing::instrument(level = tracing::Level::DEBUG)]
     fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
         // Parse the number of mac addresses.
-        let ap_count = bytes[0];
-        let num_mac_addrs = bytes
+        let (&ap_count, macs_rssis_bytes) = bytes
+            .split_first()
+            .ok_or(GeolocationFromBytesError::BytesLenIsZero)?;
+        let num_mac_addrs = macs_rssis_bytes
             .len()
-            .checked_sub(1)
-            .ok_or(GeolocationFromBytesError::BytesLenIsZero)?
             .checked_div_exact(7)
             .ok_or(GeolocationFromBytesError::BytesLenMalformed)?;
 
@@ -63,7 +63,23 @@ impl TryFrom<&[u8]> for Geolocation {
                             bytes[5 + 7 * n],
                             bytes[6 + 7 * n],
                         );
-                        let rssi = f64::from(bytes[7 + 7 * n] as i8);
+                        //let rssi = f64::from(bytes[7 + 7 * n] as i8);
+                        //
+                        // [HACK]
+                        // - Actual is +128 (0x00 <=> 0x7F).
+                        // - Spec states i8 by 2's complement (0x80 <=> 0xFF).
+                        let rssi_byte = bytes[7 + 7 * n];
+
+                        let rssi = f64::from({
+                            // => If the MCU doesn't follow the spec, shift back down.
+                            if rssi_byte < 0x80 {
+                                i16::from(rssi_byte) - 128
+
+                            // => If the MCU follows the spec, just cast to i8.
+                            } else {
+                                i16::from(rssi_byte as i8)
+                            }
+                        });
 
                         (mac, rssi)
                     })

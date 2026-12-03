@@ -259,7 +259,7 @@ pub async fn serve(serve_args: ServeArgs) -> Result<(), ServeError> {
                          tracing::info!("parsed geolocation info");
 
                          // Use Google's geolocation service to get GPS coords.
-                         if !geolocation.ap_macs.is_empty() {
+                         if geolocation.ap_macs.len() >= 2 {
                              let Ok([latitude, longitude]) = util::with_secret(
                                  &serve_args.google_api_key_path,
                                  async |google_api_key| {

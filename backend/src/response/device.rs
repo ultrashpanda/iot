@@ -44,15 +44,17 @@ pub struct Device {
     //# - GPS Location
     //####################
     /// Last known latitude of the device.
-    #[garde(pattern(
-        r"^(\+|-)?(?:90(?:(?:\.0{1,6})?)|(?:[0-9]|[1-8][0-9])(?:(?:\.[0-9]{1,6})?))$"
-    ))]
+    //#[garde(pattern(
+    //    r"^(\+|-)?(?:90(?:(?:\.0{1,6})?)|(?:[0-9]|[1-8][0-9])(?:(?:\.[0-9]{1,6})?))$"
+    //))]
+    #[garde(length(max = 100))]
     pub latitude: Option<String>,
 
     /// Last known longitude of the device.
-    #[garde(pattern(
-        r"^(\+|-)?(?:180(?:(?:\.0{1,6})?)|(?:[0-9]|[1-9][0-9]|1[0-7][0-9])(?:(?:\.[0-9]{1,6})?))$"
-    ))]
+    //#[garde(pattern(
+    //    r"^(\+|-)?(?:180(?:(?:\.0{1,6})?)|(?:[0-9]|[1-9][0-9]|1[0-7][0-9])(?:(?:\.[0-9]{1,6})?))$"
+    //))]
+    #[garde(length(max = 100))]
     pub longitude: Option<String>,
 
     //####################

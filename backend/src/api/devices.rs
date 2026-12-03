@@ -46,7 +46,7 @@ pub async fn get(
 
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
-    tracing::info!(?devices);
+    tracing::debug!(?devices);
 
     // Return response::Devices as a JSON response.
     Ok(axum::Json(devices))
