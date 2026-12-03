@@ -1,6 +1,7 @@
 # Secrets
 secrets.h
 .env
+.dev
 
 # OS / editor
 .DS_Store
