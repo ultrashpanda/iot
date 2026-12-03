@@ -50,7 +50,7 @@ function normalizeDevice(d){
   const latitude=num(d.latitude),longitude=num(d.longitude);
   d={...d,...fakeFields(d,num(d.noise_avg))};
   return {...d,id:String(d.id),name:d.name||String(d.id),latitude,longitude,
-    noise_avg:num(d.noise_avg),noise_peak:num(d.noise_peak),battery_voltage:num(d.battery_voltage),battery_estimate_pct:num(d.battery_estimate_pct),crowd_count:num(d.crowd_count),temperature:num(d.temperature),humidity:num(d.humidity),
+    noise_avg:num(d.noise_avg),noise_peak:num(d.noise_peak),battery_voltage:num(d.battery_voltage),battery_estimate_pct:num(d.battery_estimate_pct),crowd_count:num(d.crowd_count),temperature:num(d.temperature),humidity:(h=>h!==null&&h<=1?Math.round(h*100):h)(num(d.humidity)),
     noise_clipped:d.noise_clipped===true,might_have_moved:d.might_have_moved===true,
     status:['online','sleeping','offline'].includes(String(d.status).toLowerCase())?String(d.status).toLowerCase():'offline',
     source:String(d.source).toLowerCase()==='simulated'?'simulated':'physical',
